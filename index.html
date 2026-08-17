@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spending Blueprint</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --bg: #F3F4F9;
+  --card: #FFFFFF;
+  --card-shadow: 0 2px 24px rgba(30,30,60,0.06);
+  --ink: #16172B;
+  --ink-dim: #6B7085;
+  --ink-faint: #A0A4B8;
+  --border: #ECEDF4;
+
+  --grad-start: #6C5CE7;
+  --grad-end: #4C6FEA;
+  --teal: #00C2A8;
+  --coral: #FF6B6B;
+  --amber: #FFA940;
+  --lav: #A78BFA;
+  --pink: #F472B6;
+  --grey: #9CA3AF;
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+
+body{
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  padding: 24px 16px calc(60px + env(safe-area-inset-bottom));
+  min-height: 100vh;
+}
+
+.app{ max-width: 480px; margin: 0 auto; display:flex; flex-direction:column; gap: 16px; }
+
+/* On wider screens, scale the whole thing up instead of staying phone-width */
+@media (min-width: 900px){
+  body{ padding: 48px 24px 90px; }
+  .app{ max-width: 760px; gap: 22px; }
+  .topbar h1{ font-size: 24px; }
+  .icon-btn{ width: 44px; height: 44px; font-size: 18px; }
+  .hero-card{ padding: 34px 36px; border-radius: 28px; }
+  .hero-label{ font-size: 14px; }
+  .hero-amt{ font-size: 56px; }
+  .hero-range{ font-size: 12.5px; }
+  .chip{ padding: 14px 18px; border-radius: 16px; }
+  .chip-num{ font-size: 21px; }
+  .chip-lbl{ font-size: 12.5px; }
+  .seg-btn{ padding: 12px 6px; font-size: 14px; }
+  .section-card{ padding: 28px 30px; border-radius: 24px; }
+  .section-title{ font-size: 17px; margin-bottom: 18px; }
+  .ring-svg-wrap svg{ width: 150px; height: 150px; }
+  .ring-center .amt{ font-size: 19px; }
+  .ring-center .lbl{ font-size: 11px; }
+  .legend-name, .legend-amt{ font-size: 14.5px; }
+  .legend-dot{ width: 11px; height: 11px; }
+  .tx-avatar{ width: 48px; height: 48px; font-size: 16px; }
+  .tx-name{ font-size: 15px; }
+  .tx-acct{ font-size: 12px; }
+  .tx-amt{ font-size: 15px; }
+  .tx-date{ font-size: 11.5px; }
+  .tx-cat-select{ font-size: 11.5px; padding: 4px 10px; }
+  .tx-row{ padding: 16px 0; gap: 16px; }
+  .footer-card{ padding: 20px 24px; }
+  .connect-btn{ padding: 13px 22px; font-size: 14.5px; }
+  .footer-note{ font-size: 13px; }
+}
+
+/* ---------- TOPBAR ---------- */
+.topbar{ display:flex; justify-content:space-between; align-items:center; padding: 4px 4px 0; }
+.topbar h1{ font-size: 19px; font-weight: 700; }
+.icon-btn{
+  width: 38px; height: 38px; border-radius: 50%; background: var(--card);
+  border: 1px solid var(--border); box-shadow: var(--card-shadow);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; font-size: 15px;
+}
+.icon-btn:hover{ background: #FAFAFF; }
+
+/* ---------- HERO CARD ---------- */
+.hero-card{
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+  padding: 24px;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(76,111,234,0.28);
+}
+.hero-top{ display:flex; justify-content:space-between; align-items:flex-start; }
+.hero-label{ font-size: 12.5px; opacity: 0.8; font-weight:500; }
+.hero-range{ font-size: 11px; opacity: 0.65; font-family:'IBM Plex Mono', monospace; }
+.hero-amt{ font-size: 40px; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em; }
+.hero-chips{ display:flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.chip{
+  background: rgba(255,255,255,0.16); border-radius: 14px; padding: 10px 14px; flex:1; min-width:120px;
+}
+.chip .chip-num{ font-size: 17px; font-weight: 700; }
+.chip .chip-lbl{ font-size: 11px; opacity: 0.75; margin-top: 2px; }
+.chip.waste{ background: rgba(255,169,64,0.28); }
+.chip.waste .chip-num{ color: #FFE3BF; }
+.chip.transfer{ background: rgba(255,255,255,0.12); }
+.chip.transfer .chip-num{ color: rgba(255,255,255,0.85); }
+.chip.transfer .chip-lbl{ opacity: 0.65; }
+
+/* ---------- SEGMENTED RANGE CONTROL ---------- */
+.segmented{
+  display:flex; background: var(--card); border-radius: 16px; padding: 4px;
+  box-shadow: var(--card-shadow); gap: 2px;
+}
+.seg-btn{
+  flex:1; border:none; background: transparent; padding: 9px 4px; border-radius: 12px;
+  font-family:'Plus Jakarta Sans', sans-serif; font-size: 12.5px; font-weight: 600;
+  color: var(--ink-dim); cursor:pointer;
+}
+.seg-btn.active{ background: var(--ink); color: #fff; }
+.seg-btn:focus-visible{ outline: 2px solid var(--grad-end); }
+
+.custom-card{
+  display:none; flex-direction:column; background: var(--card); border-radius: 20px; padding: 16px;
+  box-shadow: var(--card-shadow); gap: 10px; font-size: 12.5px; color: var(--ink-dim);
+}
+.custom-card.visible{ display:flex; }
+.apply-btn{
+  background: var(--ink); color:#fff; border:none; border-radius: 10px;
+  padding: 8px 14px; font-size: 12.5px; font-weight:600; cursor:pointer;
+}
+.apply-btn:disabled{ opacity: 0.35; cursor: not-allowed; }
+
+.cal-header{ display:flex; justify-content:space-between; align-items:center; padding: 0 2px; }
+.cal-month-lbl{ font-size: 14px; font-weight: 700; color: var(--ink); }
+.cal-nav{
+  width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--bg);
+  color: var(--ink-dim); font-size: 16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.cal-nav:hover{ background: #E9EAF3; }
+.cal-weekdays{
+  display:grid; grid-template-columns: repeat(7, 1fr); text-align:center;
+  font-size: 10.5px; color: var(--ink-faint); font-weight: 600; padding: 4px 0;
+}
+.cal-grid{ display:grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-day{
+  aspect-ratio: 1; border:none; background: transparent; border-radius: 10px;
+  font-family:'Plus Jakarta Sans', sans-serif; font-size: 12.5px; color: var(--ink);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.cal-day:hover:not(.cal-day--empty){ background: var(--bg); }
+.cal-day--empty{ cursor:default; }
+.cal-day--in-range{ background: rgba(108,92,231,0.14); border-radius: 0; }
+.cal-day--start{ background: linear-gradient(135deg, var(--grad-start), var(--grad-end)); color:#fff; border-radius: 10px 0 0 10px; }
+.cal-day--end{ background: linear-gradient(135deg, var(--grad-start), var(--grad-end)); color:#fff; border-radius: 0 10px 10px 0; }
+.cal-day--start.cal-day--end{ border-radius: 10px; }
+.cal-day--today{ font-weight: 800; text-decoration: underline; }
+.cal-footer{ display:flex; justify-content:space-between; align-items:center; padding-top: 4px; }
+.cal-range-lbl{ font-size: 11.5px; color: var(--ink-faint); font-family:'IBM Plex Mono', monospace; }
+
+.status-line{
+  display:none; font-size: 12.5px; padding: 10px 14px; border-radius: 12px;
+  background: #FFF4E8; color: #B4650A;
+}
+.status-line.visible{ display:block; }
+.status-line.error{ background: #FFEDED; color: #C13A3A; }
+
+/* ---------- SECTION CARD ---------- */
+.section-card{
+  background: var(--card); border-radius: 20px; padding: 18px; box-shadow: var(--card-shadow);
+}
+.section-title{ font-size: 14.5px; font-weight: 700; margin-bottom: 12px; }
+.section-sub{ font-size: 11.5px; color: var(--ink-faint); font-weight: 500; margin-top: -8px; margin-bottom: 12px; }
+
+/* ---------- RING ---------- */
+.ring-wrap{ display:flex; align-items:center; gap: 18px; }
+.ring-svg-wrap{ position:relative; flex-shrink:0; }
+.ring-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ring-center .amt{ font-size: 16px; font-weight: 700; }
+.ring-center .lbl{ font-size: 9.5px; color: var(--ink-faint); }
+
+.legend{ flex:1; display:flex; flex-direction:column; gap: 10px; }
+
+/* ---------- CONNECTED ACCOUNTS ---------- */
+.bank-row{ display:flex; align-items:flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.bank-row:last-child{ border-bottom:none; }
+.bank-badge{
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  font-weight: 800; font-size: 13px; color: #fff;
+  background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+}
+.bank-name{ font-size: 13.5px; font-weight: 700; }
+.bank-accounts{ font-size: 11.5px; color: var(--ink-faint); margin-top: 2px; line-height: 1.6; }
+.legend-row{ display:flex; align-items:center; gap: 10px; }
+.legend-dot{ width: 9px; height: 9px; border-radius: 50%; flex-shrink:0; }
+.legend-name{ font-size: 12.5px; font-weight: 600; flex:1; }
+.legend-amt{ font-size: 12.5px; font-weight: 600; color: var(--ink-dim); font-family:'IBM Plex Mono', monospace; }
+.empty-note{ font-size: 13px; color: var(--ink-faint); }
+
+/* ---------- LEDGER LIST ---------- */
+.tx-row{
+  display:flex; align-items:center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.tx-row:last-child{ border-bottom:none; }
+.tx-avatar{
+  width: 40px; height: 40px; border-radius: 50%; display:flex; align-items:center; justify-content:center;
+  font-weight: 700; font-size: 14px; color: #fff; flex-shrink:0;
+}
+.tx-mid{ flex:1; min-width:0; }
+.tx-name{ font-size: 13.5px; font-weight: 600; display:flex; align-items:center; gap: 6px; }
+.tx-flag-dot{ width:6px; height:6px; border-radius:50%; background: var(--amber); flex-shrink:0; }
+.tx-acct{ font-size: 11px; color: var(--ink-faint); margin-top: 1px; }
+.tx-cat-select{
+  font-family:'Plus Jakarta Sans', sans-serif; font-size: 10.5px; font-weight: 600; border: none;
+  background: var(--bg); color: var(--ink-dim); border-radius: 8px; padding: 3px 8px; margin-top: 4px; cursor:pointer;
+}
+.tx-right{ text-align:right; flex-shrink:0; }
+.tx-amt{ font-size: 13.5px; font-weight: 700; font-family:'IBM Plex Mono', monospace; }
+.tx-amt.gain{ color: var(--teal); }
+.tx-amt.transfer{ color: var(--ink-faint); }
+.tx-date{ font-size: 10.5px; color: var(--ink-faint); margin-top: 2px; }
+
+/* ---------- FOOTER (floating, always reachable) ---------- */
+.footer-spacer{ height: 78px; }
+.footer-card{
+  position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50;
+  max-width: 448px; margin: 0 auto;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+  border-radius: 20px; padding: 14px 18px; box-shadow: 0 8px 30px rgba(30,30,60,0.14);
+  display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap: wrap;
+}
+.footer-note{ font-size: 11.5px; color: var(--ink-faint); }
+.connect-btn{
+  background: linear-gradient(135deg, var(--grad-start), var(--grad-end)); color: #fff; border:none;
+  border-radius: 12px; padding: 11px 18px; font-family:'Plus Jakarta Sans', sans-serif; font-weight: 700;
+  font-size: 13px; cursor:pointer;
+}
+.connect-btn:hover{ opacity: 0.92; }
+@media (min-width: 900px){
+  .footer-card{ max-width: 728px; padding: 18px 24px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="topbar">
+    <h1>Spending Blueprint</h1>
+    <button class="icon-btn" id="syncBtn" title="Sync transactions">↻</button>
+  </div>
+
+  <div class="hero-card">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">Total Spent</div>
+        <div class="hero-amt" id="totalAmt">—</div>
+      </div>
+      <div class="hero-range" id="rangeLabel"></div>
+    </div>
+    <div class="hero-chips">
+      <div class="chip">
+        <div class="chip-num" id="gainsAmt">—</div>
+        <div class="chip-lbl">Total Gains</div>
+      </div>
+      <div class="chip transfer">
+        <div class="chip-num" id="transfersAmt">—</div>
+        <div class="chip-lbl">Transferred — not a loss</div>
+      </div>
+      <div class="chip waste">
+        <div class="chip-num" id="wasteAmt">—</div>
+        <div class="chip-lbl">Flagged as Waste</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card" id="institutionsCard" style="display:none;">
+    <div class="section-title">Connected Accounts</div>
+    <div id="institutionsList"></div>
+  </div>
+
+  <div class="segmented">
+    <button class="seg-btn" data-range="week">Week</button>
+    <button class="seg-btn active" data-range="month">Month</button>
+    <button class="seg-btn" data-range="ytd">YTD</button>
+    <button class="seg-btn" data-range="year">Year</button>
+    <button class="seg-btn" data-range="custom">Custom</button>
+  </div>
+
+  <div class="custom-card" id="customCard">
+    <div class="cal-header">
+      <button class="cal-nav" id="calPrev">‹</button>
+      <div class="cal-month-lbl" id="calMonthLbl"></div>
+      <button class="cal-nav" id="calNext">›</button>
+    </div>
+    <div class="cal-weekdays">
+      <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-footer">
+      <div class="cal-range-lbl" id="calRangeLbl">Pick a start date</div>
+      <button class="apply-btn" id="applyCustom" disabled>Apply</button>
+    </div>
+  </div>
+
+  <div class="status-line" id="statusLine"></div>
+
+  <div class="section-card">
+    <div class="section-title">Spending by Category</div>
+    <div class="ring-wrap" id="ringWrap">
+      <div class="ring-svg-wrap">
+        <svg id="donut" width="120" height="120" viewBox="0 0 120 120"></svg>
+        <div class="ring-center"><div class="amt" id="ringAmt">—</div><div class="lbl">spent</div></div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+  <div class="section-card" id="transferCard" style="display:none;">
+    <div class="section-title">Transferred Breakdown</div>
+    <div class="section-sub" id="transferSub"></div>
+    <div class="legend" id="transferLegend"></div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
+      Transactions
+      <select class="tx-cat-select" id="filterSelect" style="background:var(--bg);">
+        <option value="all">All categories</option>
+      </select>
+    </div>
+    <div id="txList"></div>
+  </div>
+
+  <div class="footer-spacer"></div>
+
+</div>
+
+<div class="footer-card">
+  <span class="footer-note" id="footerNote">Loading...</span>
+  <button class="connect-btn" id="connectBtn">Connect a Bank</button>
+</div>
+
+<script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+<script>
+const API = 'https://spending-blueprint-backend.onrender.com';
+const colorPalette = ["#6C5CE7","#00C2A8","#FF6B6B","#FFA940","#A78BFA","#F472B6","#9CA3AF"];
+let categoryOptions = [];
+let currentRange = 'month';
+let lastData = null;
+let customStart = null, customEnd = null;
+
+function setStatus(msg, isError = false) {
+  const el = document.getElementById('statusLine');
+  el.textContent = msg;
+  el.className = 'status-line visible' + (isError ? ' error' : '');
+}
+function clearStatus(){ document.getElementById('statusLine').className = 'status-line'; }
+
+async function connectBank() {
+  try {
+    const res = await fetch(`${API}/api/create_link_token`, { method: 'POST' });
+    const { link_token } = await res.json();
+    const handler = Plaid.create({
+      token: link_token,
+      onSuccess: async (public_token) => {
+        await fetch(`${API}/api/exchange_public_token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ public_token }),
+        });
+        setStatus('Bank connected — syncing transactions...');
+        await syncNow();
+      },
+    });
+    handler.open();
+  } catch (e) {
+    setStatus('Could not start bank connection — check the server is running.', true);
+  }
+}
+
+async function syncNow() {
+  try {
+    setStatus('Syncing transactions...');
+    const res = await fetch(`${API}/api/transactions/sync`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || 'Sync failed', true); return; }
+    setStatus(`Synced ${data.synced} transactions.`);
+    setTimeout(clearStatus, 2500);
+    await loadInstitutions();
+    await loadSummary();
+  } catch (e) {
+    setStatus('Sync failed — check the server is running.', true);
+  }
+}
+
+async function loadCategoryOptions() {
+  const res = await fetch(`${API}/api/transactions/categories`);
+  const data = await res.json();
+  categoryOptions = data.categories;
+}
+
+async function patchCategory(id, category) {
+  await fetch(`${API}/api/transactions/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ category }),
+  });
+  await loadSummary();
+}
+
+function buildQuery() {
+  if (currentRange === 'custom' && customStart && customEnd) {
+    return `?range=custom&start=${customStart}&end=${customEnd}`;
+  }
+  return `?range=${currentRange}`;
+}
+
+async function loadSummary() {
+  try {
+    const res = await fetch(`${API}/api/transactions/summary${buildQuery()}`);
+    if (!res.ok) {
+      const err = await res.json();
+      setStatus(err.error || 'Could not load summary.', true);
+      return;
+    }
+    const data = await res.json();
+    render(data);
+    document.getElementById('footerNote').textContent =
+      `Connected — ${data.transactions.length} transaction(s)`;
+  } catch (e) {
+    setStatus('Could not reach the backend at localhost:4000 — is the server running?', true);
+    document.getElementById('footerNote').textContent = 'Not connected to backend';
+  }
+}
+
+function initials(name) {
+  const words = name.trim().split(/\s+/);
+  if (words.length === 1) return words[0].slice(0,2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+function avatarColor(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return colorPalette[Math.abs(hash) % colorPalette.length];
+}
+
+async function loadInstitutions() {
+  try {
+    const res = await fetch(`${API}/api/institutions`);
+    const data = await res.json();
+    const card = document.getElementById('institutionsCard');
+    const list = document.getElementById('institutionsList');
+
+    if (!data.institutions || data.institutions.length === 0) {
+      card.style.display = 'none';
+      return;
+    }
+    card.style.display = 'block';
+    list.innerHTML = data.institutions.map(inst => {
+      const acctLines = inst.accounts.length
+        ? inst.accounts.map(a => `${a.subtype ? a.subtype[0].toUpperCase() + a.subtype.slice(1) : 'Account'}${a.mask ? ' ••' + a.mask : ''}`).join('<br>')
+        : 'No accounts found';
+      return `
+        <div class="bank-row">
+          <div class="bank-badge">${initials(inst.name)}</div>
+          <div>
+            <div class="bank-name">${inst.name}</div>
+            <div class="bank-accounts">${acctLines}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    // silently skip — not critical to the main dashboard
+  }
+}
+
+function render(data) {
+  document.getElementById('totalAmt').textContent = `$${data.total.toLocaleString()}`;
+  document.getElementById('ringAmt').textContent = `$${data.total.toLocaleString()}`;
+  document.getElementById('gainsAmt').textContent = `$${data.gains.toLocaleString()}`;
+  document.getElementById('transfersAmt').textContent = `$${(data.transfers || 0).toLocaleString()}`;
+  document.getElementById('wasteAmt').textContent = `$${data.waste.toLocaleString()}`;
+  document.getElementById('rangeLabel').textContent = data.range ? `${data.range.start} → ${data.range.end}` : '';
+
+  // Ring
+  const svg = document.getElementById('donut');
+  svg.innerHTML = '';
+  const cx = 60, cy = 60, r = 48, sw = 14;
+  const circumference = 2 * Math.PI * r;
+  const total = data.categories.reduce((s, c) => s + c.amt, 0);
+  let offset = 0;
+
+  const bg = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  bg.setAttribute("cx", cx); bg.setAttribute("cy", cy); bg.setAttribute("r", r);
+  bg.setAttribute("fill", "none"); bg.setAttribute("stroke", "#EEEFF6"); bg.setAttribute("stroke-width", sw);
+  svg.appendChild(bg);
+
+  data.categories.forEach((c, i) => {
+    if (total <= 0) return;
+    const frac = c.amt / total;
+    const len = frac * circumference;
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", cx); circle.setAttribute("cy", cy); circle.setAttribute("r", r);
+    circle.setAttribute("fill", "none");
+    circle.setAttribute("stroke", colorPalette[i % colorPalette.length]);
+    circle.setAttribute("stroke-width", sw);
+    circle.setAttribute("stroke-linecap", "round");
+    circle.setAttribute("stroke-dasharray", `${Math.max(len - 3, 0)} ${circumference - len + 3}`);
+    circle.setAttribute("stroke-dashoffset", -offset);
+    circle.setAttribute("transform", `rotate(-90 ${cx} ${cy})`);
+    svg.appendChild(circle);
+    offset += len;
+  });
+
+  // Legend
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+  if (data.categories.length === 0) {
+    legend.innerHTML = '<div class="empty-note">No spending in this range.</div>';
+  } else {
+    data.categories.slice(0, 6).forEach((c, i) => {
+      const row = document.createElement('div');
+      row.className = 'legend-row';
+      row.innerHTML = `
+        <div class="legend-dot" style="background:${colorPalette[i % colorPalette.length]}"></div>
+        <div class="legend-name">${c.name}</div>
+        <div class="legend-amt">$${c.amt.toLocaleString()}</div>
+      `;
+      legend.appendChild(row);
+    });
+  }
+
+  // Transferred breakdown — shows exactly how the "Transferred" total splits up
+  const transferCard = document.getElementById('transferCard');
+  const transferLegend = document.getElementById('transferLegend');
+  const transferCats = data.transferCategories || [];
+  if (transferCats.length === 0) {
+    transferCard.style.display = 'none';
+  } else {
+    transferCard.style.display = 'block';
+    document.getElementById('transferSub').textContent =
+      `These ${transferCats.length} categories add up to the $${(data.transfers || 0).toLocaleString()} shown above — not counted as spend or gain.`;
+    transferLegend.innerHTML = transferCats.map((c, i) => `
+      <div class="legend-row">
+        <div class="legend-dot" style="background:${colorPalette[i % colorPalette.length]}"></div>
+        <div class="legend-name">${c.name}</div>
+        <div class="legend-amt">$${c.amt.toLocaleString()}</div>
+      </div>
+    `).join('');
+  }
+
+  // Transactions (with category filter applied)
+  lastData = data;
+  populateFilterOptions(data.transactions);
+  renderTransactions(data.transactions);
+}
+
+function populateFilterOptions(transactions) {
+  const sel = document.getElementById('filterSelect');
+  const prevValue = sel.value || 'all';
+  const uniqueCats = [...new Set(transactions.map(t => t.cat))].sort();
+  sel.innerHTML = '<option value="all">All categories</option>' +
+    uniqueCats.map(c => `<option value="${c}">${c}</option>`).join('');
+  if (uniqueCats.includes(prevValue) || prevValue === 'all') sel.value = prevValue;
+}
+
+function renderTransactions(transactions) {
+  const filter = document.getElementById('filterSelect').value;
+  const filtered = filter === 'all' ? transactions : transactions.filter(t => t.cat === filter);
+
+  const txList = document.getElementById('txList');
+  txList.innerHTML = '';
+  if (filtered.length === 0) {
+    txList.innerHTML = '<div class="empty-note">No transactions match this filter.</div>';
+  } else {
+    filtered.forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'tx-row';
+      const options = categoryOptions.map(c =>
+        `<option value="${c}" ${c === t.cat ? 'selected' : ''}>${c}</option>`
+      ).join('');
+      const amtClass = t.isTransfer ? 'transfer' : (t.isGain ? 'gain' : '');
+      const sign = t.isTransfer ? '' : (t.isGain ? '+' : '−');
+      const acctText = t.acct ? `${t.acct}${t.acctMask ? ' ••' + t.acctMask : ''}` : '';
+      row.innerHTML = `
+        <div class="tx-avatar" style="background:${avatarColor(t.m)}">${initials(t.m)}</div>
+        <div class="tx-mid">
+          <div class="tx-name">${t.flag ? '<span class="tx-flag-dot" title="Flagged as waste"></span>' : ''}${t.m}</div>
+          ${acctText ? `<div class="tx-acct">${acctText}</div>` : ''}
+          <select class="tx-cat-select" data-id="${t.id}">${options}</select>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amt ${amtClass}">${sign}$${t.amt.toFixed(2)}</div>
+          <div class="tx-date">${t.date}</div>
+        </div>
+      `;
+      txList.appendChild(row);
+    });
+    txList.querySelectorAll('.tx-cat-select').forEach(sel => {
+      sel.addEventListener('change', () => patchCategory(sel.dataset.id, sel.value));
+    });
+  }
+}
+
+document.querySelectorAll('.seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentRange = btn.dataset.range;
+    document.getElementById('customCard').classList.toggle('visible', currentRange === 'custom');
+    if (currentRange === 'custom') {
+      renderCalendar();
+    } else {
+      loadSummary();
+    }
+  });
+});
+
+// ---- Calendar picker ----
+let calViewDate = new Date();
+let calRangeStart = null, calRangeEnd = null;
+
+function toISO(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function isSameDay(a, b) { return a && b && toISO(a) === toISO(b); }
+
+function renderCalendar() {
+  const year = calViewDate.getFullYear(), month = calViewDate.getMonth();
+  document.getElementById('calMonthLbl').textContent =
+    calViewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const firstDay = new Date(year, month, 1);
+  const startOffset = firstDay.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = new Date();
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < startOffset; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'cal-day cal-day--empty';
+    grid.appendChild(empty);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const btn = document.createElement('button');
+    btn.className = 'cal-day';
+    btn.textContent = day;
+    if (isSameDay(d, today)) btn.classList.add('cal-day--today');
+
+    if (calRangeStart && isSameDay(d, calRangeStart)) btn.classList.add('cal-day--start');
+    if (calRangeEnd && isSameDay(d, calRangeEnd)) btn.classList.add('cal-day--end');
+    if (calRangeStart && calRangeEnd && d > calRangeStart && d < calRangeEnd) btn.classList.add('cal-day--in-range');
+
+    btn.addEventListener('click', () => onCalDayClick(d));
+    grid.appendChild(btn);
+  }
+
+  const lbl = document.getElementById('calRangeLbl');
+  const applyBtn = document.getElementById('applyCustom');
+  if (calRangeStart && calRangeEnd) {
+    lbl.textContent = `${toISO(calRangeStart)} → ${toISO(calRangeEnd)}`;
+    applyBtn.disabled = false;
+  } else if (calRangeStart) {
+    lbl.textContent = 'Pick an end date';
+    applyBtn.disabled = true;
+  } else {
+    lbl.textContent = 'Pick a start date';
+    applyBtn.disabled = true;
+  }
+}
+
+function onCalDayClick(d) {
+  if (!calRangeStart || (calRangeStart && calRangeEnd)) {
+    calRangeStart = d;
+    calRangeEnd = null;
+  } else if (d < calRangeStart) {
+    calRangeEnd = calRangeStart;
+    calRangeStart = d;
+  } else {
+    calRangeEnd = d;
+  }
+  renderCalendar();
+}
+
+document.getElementById('calPrev').addEventListener('click', () => {
+  calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() - 1, 1);
+  renderCalendar();
+});
+document.getElementById('calNext').addEventListener('click', () => {
+  calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + 1, 1);
+  renderCalendar();
+});
+document.getElementById('applyCustom').addEventListener('click', () => {
+  if (!calRangeStart || !calRangeEnd) return;
+  customStart = toISO(calRangeStart);
+  customEnd = toISO(calRangeEnd);
+  loadSummary();
+});
+
+document.getElementById('syncBtn').addEventListener('click', syncNow);
+document.getElementById('connectBtn').addEventListener('click', connectBank);
+document.getElementById('filterSelect').addEventListener('change', () => {
+  if (lastData) renderTransactions(lastData.transactions);
+});
+
+(async function init() {
+  await loadCategoryOptions();
+  await loadInstitutions();
+  await loadSummary();
+})();
+</script>
+
+</body>
+</html>
